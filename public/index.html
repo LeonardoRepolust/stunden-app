@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Stunden GUI – EXE (Multi‑PSP)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      :root {
+        --bg: #0f172a;
+        --panel: #111827;
+        --panel-2: #0b1220;
+        --text: #e5e7eb;
+        --muted: #9ca3af;
+        --accent: #60a5fa;
+        --ok: #22c55e;
+        --warn: #f59e0b;
+        --danger: #ef4444;
+        --border: #1f2937;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        background: linear-gradient(180deg, var(--bg), #0a0f1f);
+        color: var(--text);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu,
+          Cantarell, "Noto Sans", "Helvetica Neue", Arial;
+      }
+      .wrapper {
+        max-width: 1200px;
+        margin: 24px auto;
+        padding: 0 16px;
+      }
+      .app {
+        background: rgba(17, 24, 39, 0.7);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      }
+      .header {
+        padding: 14px 18px;
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        gap: 10px;
+        align-items: center;
+        background: linear-gradient(
+          180deg,
+          rgba(96, 165, 250, 0.12),
+          rgba(96, 165, 250, 0.05)
+        );
+        border-bottom: 1px solid var(--border);
+      }
+      .title {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      h1 {
+        font-size: 18px;
+        margin: 0;
+      }
+      .pill {
+        padding: 2px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: #0b1220;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .toolbar,
+      .status {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .grid {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: 1.05fr 1.4fr;
+        padding: 16px;
+      }
+      @media (max-width: 980px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .panel {
+        background: linear-gradient(180deg, var(--panel), var(--panel-2));
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px;
+      }
+      .panel h2 {
+        margin: 0 0 10px;
+        font-size: 16px;
+        color: var(--accent);
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      label {
+        font-size: 13px;
+        color: var(--muted);
+        display: block;
+        margin-bottom: 6px;
+      }
+      input,
+      button,
+      select {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 10px 12px;
+        background: #0b1220;
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        font-size: 14px;
+        outline: none;
+      }
+      input:focus,
+      select:focus {
+        border-color: #1f3b66;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+      }
+      .btn {
+        cursor: pointer;
+        transition: transform 0.05s ease, background 0.2s;
+        width: auto;
+      }
+      .btn:hover {
+        transform: translateY(-1px);
+      }
+      .btn-primary {
+        background: linear-gradient(180deg, #2563eb, #1d4ed8);
+        border-color: #1e40af;
+      }
+      .btn-ghost {
+        background: transparent;
+        border: 1px solid var(--border);
+      }
+      .btn-danger {
+        background: linear-gradient(180deg, #dc2626, #b91c1c);
+        border-color: #7f1d1d;
+      }
+      .list {
+        margin-top: 8px;
+        border-top: 1px dashed var(--border);
+      }
+      .item {
+        display: grid;
+        grid-template-columns: 165px 1fr 70px 1fr auto;
+        gap: 10px;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px dashed var(--border);
+        font-size: 14px;
+      }
+      .item-actions {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+      }
+      .empty {
+        color: var(--muted);
+        font-style: italic;
+        padding: 10px 0 6px;
+      }
+      .footer {
+        padding: 12px 16px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      .hint {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .warn {
+        color: var(--warn);
+      }
+      .err {
+        color: var(--danger);
+      }
+      .routing {
+        display: grid;
+        grid-template-columns: repeat(8, minmax(92px, 1fr));
+        gap: 8px;
+        align-items: center;
+      }
+      .routing label {
+        margin: 0;
+        font-size: 12px;
+        color: var(--muted);
+        text-align: center;
+      }
+      .routing select {
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrapper">
+      <div class="app">
+        <div class="header">
+          <div class="title">
+            <h1>🗓️ Stunden GUI</h1>
+            <span class="pill">EXE · History & Multi‑PSP · lokal</span>
+          </div>
+          <div class="toolbar">
+            <button id="creatorBtn" class="btn btn-primary">
+              🧮 Stunden‑Creator
+            </button>
+            <button id="reloadPSPBtn" class="btn btn-ghost">
+              🔁 PSP neu laden
+            </button>
+            <button id="routingBtn" class="btn btn-ghost">
+              ⚙️ PSP‑Routing
+            </button>
+            <button id="updateBtn" class="btn btn-ghost">
+              🔄 Update prüfen
+            </button>
+          </div>
+          <div class="status">
+            <span id="rootBadge" class="pill">Root: –</span>
+            <span id="fileBadge" class="pill">History: –</span>
+            <span id="pspBadge" class="pill">PSP‑Dateien: –</span>
+            <span id="syncBadge" class="pill">Sync: –</span>
+          </div>
+        </div>
+
+        <!-- PSP Routing Panel -->
+        <div
+          id="routingPanel"
+          class="panel"
+          style="display: none; margin: 12px"
+        >
+          <h2>PSP‑Routing je Buchungsart</h2>
+          <p class="hint">
+            Wähle pro <b>Art</b>, aus welcher
+            <code>psp_elements_XX_YYY</code> die PSP gelesen wird. „—“ = keine
+            PSP.
+          </p>
+          <div id="routingGrid" class="routing"></div>
+          <div style="margin-top: 10px; display: flex; gap: 8px">
+            <button id="routingSaveBtn" class="btn btn-primary">
+              💾 Routing speichern
+            </button>
+            <button id="routingCloseBtn" class="btn btn-ghost">
+              Schließen
+            </button>
+          </div>
+        </div>
+
+        <div class="grid">
+          <!-- Eingabe -->
+          <section class="panel">
+            <h2>Buchung erfassen</h2>
+            <div class="row">
+              <div>
+                <label for="date">Datum</label>
+                <input id="date" type="date" />
+              </div>
+              <div>
+                <label for="time">Zeit (optional, HH:MM[:SS])</label>
+                <input id="time" type="time" step="1" placeholder="HH:MM:SS" />
+              </div>
+            </div>
+            <div class="row">
+              <div>
+                <label for="kunde"
+                  >Kunde <small>(keine Leerzeichen)</small></label
+                >
+                <input
+                  id="kunde"
+                  type="text"
+                  placeholder="z. B. DE00231"
+                  autocomplete="off"
+                />
+              </div>
+              <div>
+                <label for="art"
+                  >Art <small>(ein Buchstabe, z. B. a/j)</small></label
+                >
+                <input id="art" type="text" maxlength="1" value="a" />
+              </div>
+            </div>
+            <div class="row">
+              <div>
+                <label for="rfcpm"
+                  >RFC / PM Nummer
+                  <small>(optional, keine Leerzeichen)</small></label
+                >
+                <input
+                  id="rfcpm"
+                  type="text"
+                  placeholder="z. B. 1542623"
+                  autocomplete="off"
+                />
+              </div>
+              <div>
+                <label>&nbsp;</label>
+                <button id="addBtn" class="btn btn-primary">
+                  ➕ Buchung hinzufügen
+                </button>
+              </div>
+            </div>
+
+            <div
+              id="error"
+              class="err"
+              style="display: none; margin-top: 8px"
+            ></div>
+            <div
+              id="info"
+              class="ok"
+              style="display: none; margin-top: 8px"
+            ></div>
+
+            <div
+              style="
+                margin-top: 12px;
+                display: flex;
+                gap: 10px;
+                flex-wrap: wrap;
+              "
+            >
+              <button id="todayBtn" class="btn btn-ghost">
+                📌 Heutiges Datum/Zeit
+              </button>
+              <button id="reloadBtn" class="btn btn-ghost">
+                🔁 History neu laden
+              </button>
+            </div>
+          </section>
+
+          <!-- Tagessicht -->
+          <section class="panel">
+            <h2>Tagessicht</h2>
+            <div class="row">
+              <div>
+                <label for="filterDate">Datum wählen</label>
+                <input id="filterDate" type="date" />
+              </div>
+              <div>
+                <label>&nbsp;</label>
+                <button id="deleteDayBtn" class="btn btn-danger">
+                  🧹 Alle Einträge des Tages löschen
+                </button>
+              </div>
+            </div>
+            <div id="list" class="list"></div>
+          </section>
+        </div>
+
+        <div class="footer">
+          <div class="hint">
+            History‑Format:
+            <code>YYYY-MM-DD HH:MM:SS KUNDE ART [RFC_PM]</code> · KUNDE/RFC_PM
+            ohne Leerzeichen (sonst automatisch <code>_</code>).
+          </div>
+          <div class="hint" id="updaterHint">
+            Auto‑Update aktiv – Status erscheint hier.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      /* ===== Basics ===== */
+      const $ = (id) => document.getElementById(id);
+      const pad2 = (n) => String(n).padStart(2, "0");
+      const todayStr = () => new Date().toISOString().slice(0, 10);
+      const timeNowHMS = () => {
+        const d = new Date();
+        return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(
+          d.getSeconds()
+        )}`;
+      };
+      const show = (el) => (el.style.display = "block");
+      const hide = (el) => (el.style.display = "none");
+      const setInfo = (m) => {
+        $("info").textContent = m;
+        $("info").style.display = "block";
+        setTimeout(() => ($("info").style.display = "none"), 2500);
+      };
+      const setError = (m) => {
+        $("error").textContent = m;
+        $("error").style.display = "block";
+        setTimeout(() => ($("error").style.display = "none"), 4000);
+      };
+      const sanitizeToken = (s) => (s || "").trim().replace(/\s+/g, "_");
+
+      /* ===== Global State ===== */
+      let ROOT = ""; // aus main.js cfg:get
+      let entries = []; // History
+      let pspMaps = {}; // id -> Map(ANLAGE->PSP)
+      let routing = {}; // art -> '—' oder PSP-ID
+      const ART_KEYS = [
+        "a",
+        "b",
+        "c",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "k",
+        "l",
+        "m",
+        "o",
+        "p",
+      ];
+
+      /* ===== Badges ===== */
+      function setBadges(info = {}) {
+        $("rootBadge").textContent = "Root: " + (ROOT || "–");
+        $("fileBadge").textContent =
+          "History: " + (info.historyName || "history");
+        $("pspBadge").textContent =
+          "PSP‑Dateien: " +
+          ((info.pspCount != null
+            ? info.pspCount
+            : Object.keys(pspMaps).length) || "–");
+        $("syncBadge").textContent =
+          "Sync: " + (info.sync || new Date().toLocaleString());
+      }
+
+      /* ===== IndexedDB (Routing Persistenz) ===== */
+      const DB_NAME = "stunden_gui_db",
+        STORE = "fs-handles",
+        KEY_ROUTING = "psp_routing";
+      function idbOpen() {
+        return new Promise((res, rej) => {
+          const r = indexedDB.open(DB_NAME, 1);
+          r.onupgradeneeded = () => {
+            const db = r.result;
+            if (!db.objectStoreNames.contains(STORE))
+              db.createObjectStore(STORE);
+          };
+          r.onsuccess = () => res(r.result);
+          r.onerror = () => rej(r.error);
+        });
+      }
+      async function idbGet(k) {
+        const db = await idbOpen();
+        return new Promise((res, rej) => {
+          const tx = db.transaction(STORE, "readonly");
+          const s = tx.objectStore(STORE);
+          const rq = s.get(k);
+          rq.onsuccess = () => res(rq.result || null);
+          rq.onerror = () => rej(rq.error);
+        });
+      }
+      async function idbSet(k, v) {
+        const db = await idbOpen();
+        return new Promise((res, rej) => {
+          const tx = db.transaction(STORE, "readwrite");
+          const s = tx.objectStore(STORE);
+          const rq = s.put(v, k);
+          rq.onsuccess = () => res(true);
+          rq.onerror = () => rej(rq.error);
+        });
+      }
+      function defaultRouting() {
+        // Aus deinen Bash-Skripten abgeleitet: a,b,c,e,g,j,k,m -> 02_001 ; f,h,i,l,o,p -> — (keine PSP)
+        const r = {};
+        ART_KEYS.forEach((k) => (r[k] = "—"));
+        ["a", "b", "c", "e", "g", "j", "k", "m"].forEach(
+          (k) => (r[k] = "02_001")
+        );
+        return r;
+      }
+      async function loadRouting() {
+        routing = (await idbGet(KEY_ROUTING)) || defaultRouting();
+      }
+      async function saveRouting() {
+        await idbSet(KEY_ROUTING, routing);
+        setInfo("PSP‑Routing gespeichert.");
+      }
+
+      /* ===== History Parser / Writer ===== */
+      // Zeilenformat: YYYY-MM-DD HH:MM:SS KUNDE ART [RFC_PM]
+      const LINE_RE =
+        /^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}:\d{2})\s+(\S+)\s+([A-Za-z])(?:\s+(\S+))?$/;
+      function parseHistory(txt) {
+        const out = [];
+        txt.split(/\r?\n/).forEach((line) => {
+          const s = line.trim();
+          if (!s) return;
+          const m = s.match(LINE_RE);
+          if (!m) return;
+          const [, date, time, kunde, art, rfcpm] = m;
+          out.push({
+            date,
+            time,
+            ts: `${date} ${time}`,
+            kunde,
+            art,
+            rfcpm: rfcpm || "",
+          });
+        });
+        return out;
+      }
+      function entryToLine(e) {
+        const kunde = sanitizeToken(e.kunde);
+        const art = (e.art || "a").trim().slice(0, 1);
+        const r = sanitizeToken(e.rfcpm || "");
+        return `${e.date} ${e.time} ${kunde} ${art}${r ? " " + r : ""}`;
+      }
+
+      /* ===== PSP Parser ===== */
+      function parsePspToMap(txt) {
+        const m = new Map();
+        txt.split(/\r?\n/).forEach((line) => {
+          const s = line.trim();
+          if (!s) return;
+          const parts = s.split(/\s+/);
+          if (parts.length < 2) return;
+          const key = parts[0].toUpperCase();
+          const psp = parts[1];
+          if (!m.has(key)) m.set(key, psp);
+        });
+        return m;
+      }
+
+      /* ===== View Rendering ===== */
+      function renderDay(dateStr) {
+        const list = $("list");
+        list.innerHTML = "";
+        const day = entries
+          .filter((x) => x.date === dateStr)
+          .sort((a, b) => a.time.localeCompare(b.time));
+        if (day.length === 0) {
+          list.innerHTML =
+            '<div class="empty">Keine Einträge für diesen Tag.</div>';
+          return;
+        }
+        day.forEach((item) => list.appendChild(viewRow(item)));
+      }
+      function actionsCell(...btns) {
+        const d = document.createElement("div");
+        d.className = "item-actions";
+        btns.forEach((b) => d.appendChild(b));
+        return d;
+      }
+      function viewRow(item) {
+        const row = document.createElement("div");
+        row.className = "item";
+        const ts = document.createElement("div");
+        ts.textContent = item.ts;
+        const k = document.createElement("div");
+        k.textContent = item.kunde;
+        const a = document.createElement("div");
+        a.textContent = item.art;
+        const r = document.createElement("div");
+        r.textContent = item.rfcpm || "—";
+
+        const edit = document.createElement("button");
+        edit.className = "btn btn-ghost";
+        edit.textContent = "✏️ bearbeiten";
+        edit.onclick = () => {
+          const ed = editRow(item);
+          row.replaceWith(ed);
+          ed.querySelector("input")?.focus();
+        };
+
+        const del = document.createElement("button");
+        del.className = "btn btn-danger";
+        del.textContent = "🗑️ löschen";
+        del.onclick = async () => {
+          if (!confirm("Eintrag wirklich löschen?")) return;
+          const idx = entries.findIndex((e) => e === item);
+          if (idx >= 0) {
+            entries.splice(idx, 1);
+            await writeAllEntries();
+            renderDay($("filterDate").value);
+          }
+        };
+
+        row.appendChild(ts);
+        row.appendChild(k);
+        row.appendChild(a);
+        row.appendChild(r);
+        row.appendChild(actionsCell(edit, del));
+        return row;
+      }
+      function editRow(item) {
+        const row = document.createElement("div");
+        row.className = "item";
+        const dInp = Object.assign(document.createElement("input"), {
+          type: "date",
+          value: item.date,
+        });
+        const tInp = Object.assign(document.createElement("input"), {
+          type: "time",
+          step: "1",
+          value: item.time,
+        });
+        const kInp = Object.assign(document.createElement("input"), {
+          type: "text",
+          value: item.kunde,
+        });
+        const aInp = Object.assign(document.createElement("input"), {
+          type: "text",
+          maxLength: 1,
+          value: item.art,
+        });
+        const rInp = Object.assign(document.createElement("input"), {
+          type: "text",
+          value: item.rfcpm || "",
+        });
+
+        const save = Object.assign(document.createElement("button"), {
+          className: "btn btn-primary",
+          textContent: "💾 speichern",
+        });
+        const cancel = Object.assign(document.createElement("button"), {
+          className: "btn btn-ghost",
+          textContent: "↩️ abbrechen",
+        });
+
+        save.onclick = async () => {
+          const date = dInp.value?.trim();
+          const time = tInp.value?.trim();
+          const kunde = kInp.value?.trim();
+          const art = (aInp.value || "a").trim().slice(0, 1);
+          const rfcpm = rInp.value?.trim();
+          if (!date) return setError("Bitte Datum angeben.");
+          if (!time) return setError("Bitte Zeit HH:MM[:SS] angeben.");
+          if (!kunde) return setError("Bitte Kunde angeben.");
+          const upd = {
+            ...item,
+            date,
+            time,
+            ts: `${date} ${time}`,
+            kunde: sanitizeToken(kunde),
+            art,
+            rfcpm: sanitizeToken(rfcpm || ""),
+          };
+          const idx = entries.findIndex((e) => e === item);
+          if (idx >= 0) entries[idx] = upd;
+          await writeAllEntries();
+          $("filterDate").value = date;
+          renderDay(date);
+        };
+        cancel.onclick = () => row.replaceWith(viewRow(item));
+        row.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            save.click();
+          }
+          if (e.key === "Escape") {
+            e.preventDefault();
+            cancel.click();
+          }
+        });
+
+        row.appendChild(dInp);
+        row.appendChild(tInp);
+        row.appendChild(kInp);
+        row.appendChild(aInp);
+        row.appendChild(rInp);
+        row.appendChild(actionsCell(save, cancel));
+        return row;
+      }
+
+      /* ===== History I/O via Electron Bridge ===== */
+      async function readHistory() {
+        const txt = await window.api.readHistory();
+        entries = parseHistory(txt || "");
+        setBadges({ sync: new Date().toLocaleString() });
+      }
+      async function writeAllEntries() {
+        const content =
+          entries.map(entryToLine).join("\n") + (entries.length ? "\n" : "");
+        await window.api.writeHistory(content);
+        setBadges({ sync: new Date().toLocaleString() });
+        setInfo("Änderungen gespeichert.");
+      }
+
+      /* ===== PSP Laden über Bridge ===== */
+      async function reloadPSP() {
+        pspMaps = {};
+        const ids = await window.api.listPSP();
+        for (const id of ids) {
+          const resp = await window.api.readPSP(id);
+          if (resp && !resp.error) {
+            pspMaps[id] = parsePspToMap(resp.txt || "");
+          }
+        }
+        setBadges({ pspCount: Object.keys(pspMaps).length });
+        setInfo("PSP neu geladen.");
+      }
+
+      /* ===== PSP‑Routing UI ===== */
+      function buildRoutingPanel() {
+        const grid = $("routingGrid");
+        grid.innerHTML = "";
+        const ids = Object.keys(pspMaps).sort();
+        const options = ["—", ...ids];
+
+        const makeSelect = (art) => {
+          const wrap = document.createElement("div");
+          const lab = document.createElement("label");
+          lab.textContent = art.toUpperCase();
+          const sel = document.createElement("select");
+          // stelle sicher, dass die aktuelle Auswahl vorhanden ist
+          if (routing[art] && !options.includes(routing[art]))
+            options.push(routing[art]);
+          options.forEach((id) => {
+            const o = document.createElement("option");
+            o.value = id;
+            o.textContent = id;
+            sel.appendChild(o);
+          });
+          sel.value = routing[art] || "—";
+          sel.onchange = () => (routing[art] = sel.value);
+          wrap.appendChild(lab);
+          wrap.appendChild(sel);
+          return wrap;
+        };
+        ART_KEYS.forEach((art) => grid.appendChild(makeSelect(art)));
+      }
+
+      /* ===== Creator (Monat/Jahr → CSV) ===== */
+      function getPSPFor(anlage, art) {
+        const route = routing[art] || "—";
+        if (route === "—") return "";
+        const mp = pspMaps[route];
+        if (!mp) return "";
+        return mp.get((anlage || "").toUpperCase()) || "";
+      }
+      function buildCSVLine(kunde, artLetter, ticket) {
+        const art = (artLetter || "a").toLowerCase();
+        const anlage = (kunde || "").slice(0, 7);
+        const PSP = getPSPFor(anlage, art);
+        switch (art) {
+          case "a":
+            return `10023130;300;;Kunde;${PSP};4;0;9-023;${anlage} PM Ticket: ${
+              ticket || ""
+            }`;
+          case "b":
+            return `10023130;300;;Kunde;${PSP};4;0;9-023;${anlage} SD Support`;
+          case "c":
+            return `10023130;300;;Kunde;${PSP};4;0;9-028;${anlage} RfC ${
+              ticket || ""
+            }`;
+          case "e":
+            return `10023130;300;;Kunde;${PSP};4;0;9-017;${anlage} Taetigkeit ohne SR/PM`;
+          case "f":
+            return `10023230;300;;4000*;*;4;0;9-017;${anlage} SDM Besprechung verkauft`;
+          case "g":
+            return `10023130;300;;Kunde;${PSP};4;0;9-017;${anlage} SDM Besprechung`;
+          case "h":
+            return `;;10023130;;;;;;${anlage} SRNummer;;;8001`;
+          case "i":
+            return `;;10023130;;;;;;${anlage} Besprechung;;;2001`;
+          case "j":
+            return `10023130;300;;Kunde;${PSP};4;0;9-034;${anlage} RfC 3rd Level`;
+          case "k":
+            return `10023130;300;;Kunde;${PSP};4;0;9-034;${anlage} SR 3rd Level`;
+          case "l":
+            return `300;${ticket || ""};0090;;4;0;9-028;${anlage} DevOps NR:`;
+          case "p":
+            return `300;${ticket || ""};0160;;4;0;9-028;${anlage} DevOps NR:`;
+          case "m":
+            return `10023130;300;;Kunde;${PSP};4;0;9-027;${anlage} MSD nicht verkauft`;
+          case "o":
+            return `10023230;300;;4000*;*;4;0;4-021;${anlage} MSD verkauft`;
+          default:
+            return `10023130;300;;Kunde;S100*99*017*;4;0;9-027;${anlage}`;
+        }
+      }
+      function buildStundenCSV(year, month) {
+        const now = new Date();
+        const isCurr =
+          year === now.getFullYear() && month === now.getMonth() + 1;
+        const lastDay = isCurr
+          ? now.getDate()
+          : new Date(year, month, 0).getDate();
+
+        // date -> Set(kunde|art|ticket)
+        const byDate = new Map();
+        for (const e of entries) {
+          if (!e?.date) continue;
+          const [y, m] = e.date.split("-").map(Number);
+          if (y === year && m === month) {
+            const key = `${e.kunde}|${e.art}|${e.rfcpm || ""}`;
+            if (!byDate.has(e.date)) byDate.set(e.date, new Set());
+            byDate.get(e.date).add(key);
+          }
+        }
+
+        const lines = [];
+        for (let d = 1; d <= lastDay; d++) {
+          const dateStr = `${year}-${pad2(month)}-${pad2(d)}`;
+          const uniq = byDate.get(dateStr);
+          if (!uniq || uniq.size === 0) continue;
+          lines.push(
+            `============================================== ${dateStr} ==============================================`
+          );
+          for (const key of uniq) {
+            const [kunde, art, ticket] = key.split("|");
+            lines.push(buildCSVLine(kunde, art, ticket));
+          }
+        }
+        return lines.join("\r\n") + "\r\n";
+      }
+
+      /* ===== UI Events ===== */
+      function validateAdd() {
+        const date = $("date").value?.trim();
+        const timeOpt = $("time").value?.trim();
+        const kunde = $("kunde").value?.trim();
+        const art = ($("art").value || "a").trim().slice(0, 1);
+        const rfcpm = $("rfcpm").value?.trim();
+        if (!date) {
+          setError("Bitte Datum angeben.");
+          return null;
+        }
+        if (!kunde) {
+          setError("Bitte Kunde angeben.");
+          return null;
+        }
+        let time = timeOpt;
+        if (!time) time = timeNowHMS();
+        else if (/^\d{2}:\d{2}$/.test(time)) time = time + ":00";
+        else if (!/^\d{2}:\d{2}:\d{2}$/.test(time)) {
+          setError("Zeitformat ungültig. HH:MM oder HH:MM:SS.");
+          return null;
+        }
+        return {
+          date,
+          time,
+          ts: `${date} ${time}`,
+          kunde: sanitizeToken(kunde),
+          art,
+          rfcpm: sanitizeToken(rfcpm || ""),
+        };
+      }
+      $("addBtn").onclick = async () => {
+        const v = validateAdd();
+        if (!v) return;
+        entries.push(v);
+        await writeAllEntries();
+        $("filterDate").value = v.date;
+        renderDay(v.date);
+        $("time").value = "";
+        $("rfcpm").focus();
+      };
+
+      $("todayBtn").onclick = () => {
+        const t = todayStr();
+        $("date").value = t;
+        $("filterDate").value = t;
+        $("time").value = timeNowHMS();
+        renderDay(t);
+      };
+      $("reloadBtn").onclick = async () => {
+        await readHistory();
+        renderDay($("filterDate").value || todayStr());
+      };
+      $("filterDate").onchange = (e) => renderDay(e.target.value);
+      $("deleteDayBtn").onclick = async () => {
+        const d = $("filterDate").value;
+        if (!d) return;
+        if (!confirm(`Alle Einträge für ${d} löschen?`)) return;
+        const before = entries.length;
+        entries = entries.filter((x) => x.date !== d);
+        if (entries.length === before) {
+          setError("Keine Einträge zum Löschen.");
+          return;
+        }
+        await writeAllEntries();
+        renderDay(d);
+      };
+
+      $("reloadPSPBtn").onclick = async () => {
+        await reloadPSP();
+      };
+      $("routingBtn").onclick = async () => {
+        buildRoutingPanel();
+        show($("routingPanel"));
+      };
+      $("routingCloseBtn").onclick = () => hide($("routingPanel"));
+      $("routingSaveBtn").onclick = async () => {
+        await saveRouting();
+        hide($("routingPanel"));
+      };
+      $("creatorBtn").onclick = async () => {
+        // Monat/Jahr abfragen
+        let monthStr = prompt(
+          "Monat (1–12)?",
+          String(new Date().getMonth() + 1)
+        );
+        if (!monthStr) return;
+        const month = parseInt(monthStr, 10);
+        if (!(month >= 1 && month <= 12)) {
+          setError("Ungültiger Monat.");
+          return;
+        }
+        let yearStr = prompt(
+          "Jahr (z. B. 2025)?",
+          String(new Date().getFullYear())
+        );
+        if (!yearStr) return;
+        const year = parseInt(yearStr, 10);
+        if (!(year >= 2000 && year <= 9999)) {
+          setError("Ungültiges Jahr.");
+          return;
+        }
+
+        await readHistory(); // sicher aktuell
+        await reloadPSP(); // PSP frisch
+
+        const csv = buildStundenCSV(year, month);
+        if (!csv.trim()) {
+          setError("Keine Einträge im gewählten Zeitraum.");
+          return;
+        }
+        const fname = `stunden_${year}-${pad2(month)}.csv`;
+        const res = await window.api.saveCSV(fname, csv);
+        if (res && res.error) setError(res.error);
+        else setInfo(`Gespeichert: ${fname}`);
+      };
+      $("updateBtn").onclick = async () => {
+        const r = await window.api.checkUpdates();
+        if (r && r.error) setError(r.error);
+        else setInfo("Update‑Check gestartet.");
+      };
+
+      /* ===== Boot (Electron Bridge) ===== */
+      async function bootElectron() {
+        // Init
+        $("date").value = todayStr();
+        $("filterDate").value = todayStr();
+        $("time").placeholder = timeNowHMS();
+
+        // Config/Root
+        const cfg = await window.api.getConfig();
+        ROOT = cfg?.root || "";
+        setBadges({ historyName: "history" });
+
+        // Routing laden
+        await loadRouting();
+
+        // History & PSPs
+        await readHistory();
+        await reloadPSP();
+
+        // Erste Render
+        renderDay($("filterDate").value || todayStr());
+
+        // Watcher (History extern geändert)
+        window.api.onHistoryChanged(async () => {
+          const txt = await window.api.readHistory();
+          entries = parseHistory(txt || "");
+          renderDay($("filterDate").value || todayStr());
+          setInfo("History extern geändert – neu geladen.");
+        });
+
+        // Updater Status
+        window.api.onUpdaterStatus((msg) => {
+          $("updaterHint").textContent = "Updater: " + msg;
+        });
+        window.api.onUpdaterError((err) => {
+          $("updaterHint").textContent = "Updater Fehler: " + err;
+        });
+      }
+      document.addEventListener("DOMContentLoaded", bootElectron);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "stunden-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Stunden GUI als Windows EXE mit Auto-Update",
+  "main": "main.js",
+  "type": "module",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "publish": "electron-builder --publish always"
+  },
+  "dependencies": {
+    "chokidar": "^3.6.0",
+    "electron-updater": "^6.1.8"
+  },
+  "devDependencies": {
+    "electron": "^31.3.0",
+    "electron-builder": "^24.13.3"
+  }
+}
