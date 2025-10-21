@@ -2,7 +2,7 @@
 <html lang="de">
   <head>
     <meta charset="utf-8" />
-    <title>Stunden GUI – EXE (Multi‑PSP)</title>
+    <title>Stunden GUI - History & Creator (Multi-PSP)</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
       :root {
@@ -195,7 +195,7 @@
       }
       .routing {
         display: grid;
-        grid-template-columns: repeat(8, minmax(92px, 1fr));
+        grid-template-columns: repeat(8, minmax(90px, 1fr));
         gap: 8px;
         align-items: center;
       }
@@ -216,41 +216,41 @@
         <div class="header">
           <div class="title">
             <h1>🗓️ Stunden GUI</h1>
-            <span class="pill">EXE · History & Multi‑PSP · lokal</span>
+            <span class="pill">History & Multi-PSP · lokal</span>
           </div>
           <div class="toolbar">
             <button id="creatorBtn" class="btn btn-primary">
-              🧮 Stunden‑Creator
+              🧮 Stunden-Creator
+            </button>
+            <button id="chooseRootBtn" class="btn btn-ghost">
+              📁 Root-Ordner (leoStunden) wählen
             </button>
             <button id="reloadPSPBtn" class="btn btn-ghost">
               🔁 PSP neu laden
             </button>
             <button id="routingBtn" class="btn btn-ghost">
-              ⚙️ PSP‑Routing
-            </button>
-            <button id="updateBtn" class="btn btn-ghost">
-              🔄 Update prüfen
+              ⚙️ PSP-Routing
             </button>
           </div>
           <div class="status">
-            <span id="rootBadge" class="pill">Root: –</span>
-            <span id="fileBadge" class="pill">History: –</span>
-            <span id="pspBadge" class="pill">PSP‑Dateien: –</span>
-            <span id="syncBadge" class="pill">Sync: –</span>
+            <span id="rootBadge" class="pill">Root: -</span>
+            <span id="fileBadge" class="pill">History: -</span>
+            <span id="pspBadge" class="pill">PSP-Dateien: -</span>
+            <span id="syncBadge" class="pill">Sync: -</span>
           </div>
         </div>
 
-        <!-- PSP Routing Panel -->
+        <!-- PSP Routing Modal (simple inline panel toggled) -->
         <div
           id="routingPanel"
           class="panel"
           style="display: none; margin: 12px"
         >
-          <h2>PSP‑Routing je Buchungsart</h2>
+          <h2>PSP-Routing je Buchungsart</h2>
           <p class="hint">
             Wähle pro <b>Art</b>, aus welcher
-            <code>psp_elements_XX_YYY</code> die PSP gelesen wird. „—“ = keine
-            PSP.
+            <code>psp_elements_XX_YYY</code> die PSP gelesen wird. <br />
+            „—“ = keine PSP (Case schreibt feste Werte, z. B. 4000*).
           </p>
           <div id="routingGrid" class="routing"></div>
           <div style="margin-top: 10px; display: flex; gap: 8px">
@@ -293,7 +293,26 @@
                 <label for="art"
                   >Art <small>(ein Buchstabe, z. B. a/j)</small></label
                 >
-                <input id="art" type="text" maxlength="1" value="a" />
+                <select id="art">
+                  <option value="a" selectd>a-PM Ticket</option>
+                  <option value="b">b-Hotlineunterstützung</option>
+                  <option value="c">c-RfC Bugfix Kostenlos</option>
+                  <option value="e">
+                    e-Tätigkeit für Kunde ohne SR bzw. PM
+                  </option>
+                  <option value="f">f-SDM Besprechung Kunde verkauft</option>
+                  <option value="g">
+                    g-SDM Besprechung Kunde NICHT verkauft
+                  </option>
+                  <option value="h">h-2nd Level Bereitschaft</option>
+                  <option value="i">i-Besprechung</option>
+                  <option value="j">j-RfC 3rd Level</option>
+                  <option value="k">k-SR 3rd Level</option>
+                  <option value="l">l-RfC verkauft / SAUF</option>
+                  <option value="p">p-SAUF Abschätzung</option>
+                  <option value="m">m-MSD / Testsystem NICHT verkauft</option>
+                  <option value="o">o-MSD / Testsystem verkauft</option>
+                </select>
               </div>
             </div>
             <div class="row">
@@ -345,7 +364,7 @@
             </div>
           </section>
 
-          <!-- Tagessicht -->
+          <!-- Tagesansicht -->
           <section class="panel">
             <h2>Tagessicht</h2>
             <div class="row">
@@ -366,19 +385,21 @@
 
         <div class="footer">
           <div class="hint">
-            History‑Format:
+            History-Format:
             <code>YYYY-MM-DD HH:MM:SS KUNDE ART [RFC_PM]</code> · KUNDE/RFC_PM
-            ohne Leerzeichen (sonst automatisch <code>_</code>).
+            ohne Leerzeichen (werden sonst zu <code>_</code>).
           </div>
-          <div class="hint" id="updaterHint">
-            Auto‑Update aktiv – Status erscheint hier.
+          <div class="hint">
+            Root-Ordner am besten:
+            <code>C:\Users\repolust\Desktop\[windowsUser]\stunden</code> → Datei
+            <code>history</code> + <code>psp_elements_*</code>.
           </div>
         </div>
       </div>
     </div>
 
     <script>
-      /* ===== Basics ===== */
+      /* ===== Helpers ===== */
       const $ = (id) => document.getElementById(id);
       const pad2 = (n) => String(n).padStart(2, "0");
       const todayStr = () => new Date().toISOString().slice(0, 10);
@@ -390,23 +411,37 @@
       };
       const show = (el) => (el.style.display = "block");
       const hide = (el) => (el.style.display = "none");
-      const setInfo = (m) => {
-        $("info").textContent = m;
-        $("info").style.display = "block";
-        setTimeout(() => ($("info").style.display = "none"), 2500);
+      const setInfo = (msg) => {
+        $("info").textContent = msg;
+        show($("info"));
+        setTimeout(() => hide($("info")), 2500);
       };
-      const setError = (m) => {
-        $("error").textContent = m;
-        $("error").style.display = "block";
-        setTimeout(() => ($("error").style.display = "none"), 4000);
+      const setError = (msg) => {
+        $("error").textContent = msg;
+        show($("error"));
+        setTimeout(() => hide($("error")), 4000);
       };
       const sanitizeToken = (s) => (s || "").trim().replace(/\s+/g, "_");
 
-      /* ===== Global State ===== */
-      let ROOT = ""; // aus main.js cfg:get
-      let entries = []; // History
+      /* ===== FS + IndexedDB ===== */
+      const HAS_FS = "showOpenFilePicker" in window;
+      const DB_NAME = "stunden_gui_db";
+      const STORE = "fs-handles";
+      const KEY_ROOT = "root_dir_handle";
+      const KEY_ROUTING = "psp_routing";
+
+      let rootHandle = null; // leoStunden Ordner
+      let historyHandle = null; // Datei "history" in root
+      let entries = []; // history entries
+      let lastKnownMtime = 0;
+      let pollingTimer = null;
+
+      // PSP: alle psp_elements_*. Wir indexieren nach ID (z.B. "02_001").
+      let pspFiles = {}; // id -> FileHandle
       let pspMaps = {}; // id -> Map(ANLAGE->PSP)
-      let routing = {}; // art -> '—' oder PSP-ID
+      let pspLastModified = {}; // id -> number
+
+      // Routing: art -> pspId | '—'
       const ART_KEYS = [
         "a",
         "b",
@@ -423,87 +458,166 @@
         "o",
         "p",
       ];
+      let routing = {}; // loaded/saved
 
-      /* ===== Badges ===== */
-      function setBadges(info = {}) {
-        $("rootBadge").textContent = "Root: " + (ROOT || "–");
-        $("fileBadge").textContent =
-          "History: " + (info.historyName || "history");
-        $("pspBadge").textContent =
-          "PSP‑Dateien: " +
-          ((info.pspCount != null
-            ? info.pspCount
-            : Object.keys(pspMaps).length) || "–");
-        $("syncBadge").textContent =
-          "Sync: " + (info.sync || new Date().toLocaleString());
-      }
-
-      /* ===== IndexedDB (Routing Persistenz) ===== */
-      const DB_NAME = "stunden_gui_db",
-        STORE = "fs-handles",
-        KEY_ROUTING = "psp_routing";
       function idbOpen() {
         return new Promise((res, rej) => {
-          const r = indexedDB.open(DB_NAME, 1);
-          r.onupgradeneeded = () => {
-            const db = r.result;
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
             if (!db.objectStoreNames.contains(STORE))
               db.createObjectStore(STORE);
           };
-          r.onsuccess = () => res(r.result);
-          r.onerror = () => rej(r.error);
+          req.onsuccess = () => res(req.result);
+          req.onerror = () => rej(req.error);
         });
       }
-      async function idbGet(k) {
+      async function idbGet(key) {
         const db = await idbOpen();
         return new Promise((res, rej) => {
           const tx = db.transaction(STORE, "readonly");
-          const s = tx.objectStore(STORE);
-          const rq = s.get(k);
+          const st = tx.objectStore(STORE);
+          const rq = st.get(key);
           rq.onsuccess = () => res(rq.result || null);
           rq.onerror = () => rej(rq.error);
         });
       }
-      async function idbSet(k, v) {
+      async function idbSet(key, val) {
         const db = await idbOpen();
         return new Promise((res, rej) => {
           const tx = db.transaction(STORE, "readwrite");
-          const s = tx.objectStore(STORE);
-          const rq = s.put(v, k);
+          const st = tx.objectStore(STORE);
+          const rq = st.put(val, key);
           rq.onsuccess = () => res(true);
           rq.onerror = () => rej(rq.error);
         });
       }
-      function defaultRouting() {
-        // Aus deinen Bash-Skripten abgeleitet: a,b,c,e,g,j,k,m -> 02_001 ; f,h,i,l,o,p -> — (keine PSP)
-        const r = {};
-        ART_KEYS.forEach((k) => (r[k] = "—"));
-        ["a", "b", "c", "e", "g", "j", "k", "m"].forEach(
-          (k) => (r[k] = "02_001")
-        );
-        return r;
-      }
-      async function loadRouting() {
-        routing = (await idbGet(KEY_ROUTING)) || defaultRouting();
-      }
-      async function saveRouting() {
-        await idbSet(KEY_ROUTING, routing);
-        setInfo("PSP‑Routing gespeichert.");
+      function setBadges() {
+        $("rootBadge").textContent =
+          "Root: " + (rootHandle ? "leoStunden" : "-");
+        $("fileBadge").textContent = "History: " + (historyHandle?.name || "-");
+        $("pspBadge").textContent =
+          "PSP-Dateien: " + (Object.keys(pspFiles).length || "-");
+        $("syncBadge").textContent =
+          "Sync: " +
+          (lastKnownMtime ? new Date(lastKnownMtime).toLocaleString() : "-");
       }
 
-      /* ===== History Parser / Writer ===== */
-      // Zeilenformat: YYYY-MM-DD HH:MM:SS KUNDE ART [RFC_PM]
+      /* ===== Root wählen & auto-binden ===== */
+      async function chooseRootDir() {
+        try {
+          const h = await window.showDirectoryPicker();
+          rootHandle = h;
+          await idbSet(KEY_ROOT, h);
+          setInfo("Root-Ordner gesetzt.");
+          await bindHistoryFromRoot();
+          await scanAndLoadPSPFromRoot();
+          setBadges();
+        } catch (e) {
+          if (e?.name !== "AbortError") setError("Ordnerwahl fehlgeschlagen.");
+        }
+      }
+      async function ensureRootDir(interactive = true) {
+        if (rootHandle) return true;
+        const saved = await idbGet(KEY_ROOT);
+        if (saved) {
+          rootHandle = saved;
+          setBadges();
+          return true;
+        }
+        if (!interactive) return false;
+        await chooseRootDir();
+        return !!rootHandle;
+      }
+      async function bindHistoryFromRoot() {
+        if (!rootHandle) return false;
+        try {
+          const fh = await rootHandle.getFileHandle("history", {
+            create: true,
+          });
+          historyHandle = fh;
+          // initialisieren falls neu
+          const file = await fh.getFile();
+          lastKnownMtime = file.lastModified || 0;
+          setBadges();
+          return true;
+        } catch (e) {
+          setError("History konnte nicht gebunden werden.");
+          return false;
+        }
+      }
+
+      /* ===== PSP Scan & Load ===== */
+      const PSP_FILE_RE = /^psp_elements_(\d{2}_\d{3})$/i;
+      async function scanPSPDirectory(dir) {
+        const found = {};
+        for await (const [name, handle] of dir.entries()) {
+          const m = name.match(PSP_FILE_RE);
+          if (m && handle.kind === "file") {
+            const id = m[1]; // z.B. 02_001
+            found[id] = handle;
+          }
+        }
+        return found;
+      }
+      async function loadPSPMap(id, handle) {
+        try {
+          const file = await handle.getFile();
+          const txt = await file.text();
+          const map = new Map();
+          // erwartetes Format (wie in deinen Dateien): "ANLAGE PSP" whitespace-getrennt (erste Spalte Key, zweite PSP)
+          txt.split(/\r?\n/).forEach((line) => {
+            const s = line.trim();
+            if (!s) return;
+            const parts = s.split(/\s+/);
+            if (parts.length < 2) return;
+            const key = parts[0].toUpperCase();
+            const psp = parts[1];
+            if (!map.has(key)) map.set(key, psp);
+          });
+          pspFiles[id] = handle;
+          pspMaps[id] = map;
+          pspLastModified[id] = file.lastModified || 0;
+          return true;
+        } catch (e) {
+          console.error("PSP laden fehlgeschlagen", id, e);
+          return false;
+        }
+      }
+      async function scanAndLoadPSPFromRoot() {
+        if (!rootHandle) return;
+        const found = await scanPSPDirectory(rootHandle);
+        // Laden/Reload nur wenn neu oder verändert
+        for (const id of Object.keys(found)) {
+          const h = found[id];
+          const file = await h.getFile();
+          const mtime = file.lastModified || 0;
+          if (!pspFiles[id] || pspLastModified[id] !== mtime) {
+            await loadPSPMap(id, h);
+          }
+        }
+        // Entfernte PSPs aus Cache löschen
+        for (const id of Object.keys(pspFiles)) {
+          if (!found[id]) {
+            delete pspFiles[id];
+            delete pspMaps[id];
+            delete pspLastModified[id];
+          }
+        }
+      }
+
+      /* ===== History Lesen/Schreiben/Polling ===== */
       const LINE_RE =
         /^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}:\d{2})\s+(\S+)\s+([A-Za-z])(?:\s+(\S+))?$/;
-      function parseHistory(txt) {
-        const out = [];
-        txt.split(/\r?\n/).forEach((line) => {
-          const s = line.trim();
+      function parseHistory(text) {
+        const arr = [];
+        text.split(/\r?\n/).forEach((raw) => {
+          const s = raw.trim();
           if (!s) return;
           const m = s.match(LINE_RE);
           if (!m) return;
           const [, date, time, kunde, art, rfcpm] = m;
-          out.push({
+          arr.push({
             date,
             time,
             ts: `${date} ${time}`,
@@ -512,31 +626,94 @@
             rfcpm: rfcpm || "",
           });
         });
-        return out;
+        return arr;
       }
       function entryToLine(e) {
         const kunde = sanitizeToken(e.kunde);
         const art = (e.art || "a").trim().slice(0, 1);
-        const r = sanitizeToken(e.rfcpm || "");
-        return `${e.date} ${e.time} ${kunde} ${art}${r ? " " + r : ""}`;
+        const rfcpm = sanitizeToken(e.rfcpm || "");
+        return `${e.date} ${e.time} ${kunde} ${art}${rfcpm ? " " + rfcpm : ""}`;
       }
 
-      /* ===== PSP Parser ===== */
-      function parsePspToMap(txt) {
-        const m = new Map();
-        txt.split(/\r?\n/).forEach((line) => {
-          const s = line.trim();
-          if (!s) return;
-          const parts = s.split(/\s+/);
-          if (parts.length < 2) return;
-          const key = parts[0].toUpperCase();
-          const psp = parts[1];
-          if (!m.has(key)) m.set(key, psp);
-        });
-        return m;
+      async function readHistory() {
+        if (!historyHandle) return;
+        const file = await historyHandle.getFile();
+        const txt = await file.text();
+        entries = parseHistory(txt);
+        lastKnownMtime = file.lastModified || 0;
+        setBadges();
+      }
+      async function writeHistory() {
+        const content =
+          entries.map(entryToLine).join("\n") + (entries.length ? "\n" : "");
+        const w = await historyHandle.createWritable();
+        await w.write(content);
+        await w.close();
+        const f = await historyHandle.getFile();
+        lastKnownMtime = f.lastModified || 0;
+        setBadges();
+        setInfo("Änderungen gespeichert.");
+      }
+      async function pollExternal() {
+        if (!historyHandle) return;
+        const f = await historyHandle.getFile();
+        if (f.lastModified !== lastKnownMtime) {
+          lastKnownMtime = f.lastModified || 0;
+          await readHistory();
+          renderDay($("filterDate").value || todayStr());
+          setInfo("History extern geändert - neu geladen.");
+        }
       }
 
-      /* ===== View Rendering ===== */
+      /* ===== PSP-Routing UI & Persistenz ===== */
+      function defaultRouting() {
+        // Defaults aus deinem Bash: a,b,c,e,g,j,k,m -> 02_001 ; f,h,i,l,o,p -> — (keine PSP).
+        const r = {};
+        ART_KEYS.forEach((k) => (r[k] = "—"));
+        ["a", "b", "c", "e", "g", "j", "k", "m"].forEach(
+          (k) => (r[k] = "02_001")
+        );
+        return r;
+      }
+      async function loadRouting() {
+        const saved = await idbGet(KEY_ROUTING);
+        routing = saved || defaultRouting();
+      }
+      async function saveRouting() {
+        await idbSet(KEY_ROUTING, routing);
+        setInfo("PSP-Routing gespeichert.");
+      }
+
+      function buildRoutingPanel() {
+        const grid = $("routingGrid");
+        grid.innerHTML = "";
+        // Options: "—" + alle vorhandenen PSP IDs (sortiert)
+        const ids = Object.keys(pspFiles).sort();
+        const options = ["—", ...ids];
+        // Zwei Zeilen UI (8+6 Felder)
+        const makeSelect = (art) => {
+          const wrapper = document.createElement("div");
+          const lab = document.createElement("label");
+          lab.textContent = art.toUpperCase();
+          const sel = document.createElement("select");
+          options.forEach((id) => {
+            const opt = document.createElement("option");
+            opt.value = id;
+            opt.textContent = id;
+            sel.appendChild(opt);
+          });
+          sel.value = routing[art] || "—";
+          sel.onchange = () => {
+            routing[art] = sel.value;
+          };
+          wrapper.appendChild(lab);
+          wrapper.appendChild(sel);
+          return wrapper;
+        };
+        ART_KEYS.forEach((art) => grid.appendChild(makeSelect(art)));
+      }
+
+      /* ===== Anzeige/Editor ===== */
       function renderDay(dateStr) {
         const list = $("list");
         list.innerHTML = "";
@@ -567,7 +744,6 @@
         a.textContent = item.art;
         const r = document.createElement("div");
         r.textContent = item.rfcpm || "—";
-
         const edit = document.createElement("button");
         edit.className = "btn btn-ghost";
         edit.textContent = "✏️ bearbeiten";
@@ -576,7 +752,6 @@
           row.replaceWith(ed);
           ed.querySelector("input")?.focus();
         };
-
         const del = document.createElement("button");
         del.className = "btn btn-danger";
         del.textContent = "🗑️ löschen";
@@ -585,11 +760,10 @@
           const idx = entries.findIndex((e) => e === item);
           if (idx >= 0) {
             entries.splice(idx, 1);
-            await writeAllEntries();
+            await writeHistory();
             renderDay($("filterDate").value);
           }
         };
-
         row.appendChild(ts);
         row.appendChild(k);
         row.appendChild(a);
@@ -622,7 +796,6 @@
           type: "text",
           value: item.rfcpm || "",
         });
-
         const save = Object.assign(document.createElement("button"), {
           className: "btn btn-primary",
           textContent: "💾 speichern",
@@ -631,7 +804,6 @@
           className: "btn btn-ghost",
           textContent: "↩️ abbrechen",
         });
-
         save.onclick = async () => {
           const date = dInp.value?.trim();
           const time = tInp.value?.trim();
@@ -652,7 +824,7 @@
           };
           const idx = entries.findIndex((e) => e === item);
           if (idx >= 0) entries[idx] = upd;
-          await writeAllEntries();
+          await writeHistory();
           $("filterDate").value = date;
           renderDay(date);
         };
@@ -667,7 +839,6 @@
             cancel.click();
           }
         });
-
         row.appendChild(dInp);
         row.appendChild(tInp);
         row.appendChild(kInp);
@@ -677,72 +848,63 @@
         return row;
       }
 
-      /* ===== History I/O via Electron Bridge ===== */
-      async function readHistory() {
-        const txt = await window.api.readHistory();
-        entries = parseHistory(txt || "");
-        setBadges({ sync: new Date().toLocaleString() });
-      }
-      async function writeAllEntries() {
-        const content =
-          entries.map(entryToLine).join("\n") + (entries.length ? "\n" : "");
-        await window.api.writeHistory(content);
-        setBadges({ sync: new Date().toLocaleString() });
-        setInfo("Änderungen gespeichert.");
-      }
-
-      /* ===== PSP Laden über Bridge ===== */
-      async function reloadPSP() {
-        pspMaps = {};
-        const ids = await window.api.listPSP();
-        for (const id of ids) {
-          const resp = await window.api.readPSP(id);
-          if (resp && !resp.error) {
-            pspMaps[id] = parsePspToMap(resp.txt || "");
-          }
+      /* ===== Add ===== */
+      function validateAdd() {
+        const date = $("date").value?.trim();
+        const timeOpt = $("time").value?.trim();
+        const kunde = $("kunde").value?.trim();
+        const art = ($("art").value || "a").trim().slice(0, 1);
+        const rfcpm = $("rfcpm").value?.trim();
+        if (!date) {
+          setError("Bitte Datum angeben.");
+          return null;
         }
-        setBadges({ pspCount: Object.keys(pspMaps).length });
-        setInfo("PSP neu geladen.");
-      }
-
-      /* ===== PSP‑Routing UI ===== */
-      function buildRoutingPanel() {
-        const grid = $("routingGrid");
-        grid.innerHTML = "";
-        const ids = Object.keys(pspMaps).sort();
-        const options = ["—", ...ids];
-
-        const makeSelect = (art) => {
-          const wrap = document.createElement("div");
-          const lab = document.createElement("label");
-          lab.textContent = art.toUpperCase();
-          const sel = document.createElement("select");
-          // stelle sicher, dass die aktuelle Auswahl vorhanden ist
-          if (routing[art] && !options.includes(routing[art]))
-            options.push(routing[art]);
-          options.forEach((id) => {
-            const o = document.createElement("option");
-            o.value = id;
-            o.textContent = id;
-            sel.appendChild(o);
-          });
-          sel.value = routing[art] || "—";
-          sel.onchange = () => (routing[art] = sel.value);
-          wrap.appendChild(lab);
-          wrap.appendChild(sel);
-          return wrap;
+        if (!kunde) {
+          setError("Bitte Kunde angeben.");
+          return null;
+        }
+        let time = timeOpt;
+        if (!time) time = timeNowHMS();
+        else if (/^\d{2}:\d{2}$/.test(time)) time = time + ":00";
+        else if (!/^\d{2}:\d{2}:\d{2}$/.test(time)) {
+          setError("Zeitformat ungültig. HH:MM oder HH:MM:SS.");
+          return null;
+        }
+        return {
+          date,
+          time,
+          ts: `${date} ${time}`,
+          kunde: sanitizeToken(kunde),
+          art,
+          rfcpm: sanitizeToken(rfcpm || ""),
         };
-        ART_KEYS.forEach((art) => grid.appendChild(makeSelect(art)));
       }
+      $("addBtn").onclick = async () => {
+        if (!historyHandle) {
+          setError("Bitte zuerst Root-Ordner wählen.");
+          return;
+        }
+        const v = validateAdd();
+        if (!v) return;
+        entries.push(v);
+        await writeHistory();
+        $("filterDate").value = v.date;
+        renderDay(v.date);
+        $("time").value = "";
+        $("rfcpm").focus();
+      };
 
-      /* ===== Creator (Monat/Jahr → CSV) ===== */
+      /* ===== Creator (Bash → JS) ===== */
+      // PSP holen je Art via Routing
       function getPSPFor(anlage, art) {
         const route = routing[art] || "—";
-        if (route === "—") return "";
-        const mp = pspMaps[route];
+        if (route === "—") return ""; // keine PSP
+        const id = route; // z. B. "02_001"
+        const mp = pspMaps[id];
         if (!mp) return "";
         return mp.get((anlage || "").toUpperCase()) || "";
       }
+      // Portierung der Case-Zeilen (bereinigt)
       function buildCSVLine(kunde, artLetter, ticket) {
         const art = (artLetter || "a").toLowerCase();
         const anlage = (kunde || "").slice(0, 7);
@@ -751,13 +913,13 @@
           case "a":
             return `10023130;300;;Kunde;${PSP};4;0;9-023;${anlage} PM Ticket: ${
               ticket || ""
-            }`;
+            }`; // PM Ticket
           case "b":
-            return `10023130;300;;Kunde;${PSP};4;0;9-023;${anlage} SD Support`;
+            return `10023130;300;;Kunde;${PSP};4;0;9-023;${anlage} SD Support`; // Hotline
           case "c":
             return `10023130;300;;Kunde;${PSP};4;0;9-028;${anlage} RfC ${
               ticket || ""
-            }`;
+            }`; // RfC Bugfix kostenlos
           case "e":
             return `10023130;300;;Kunde;${PSP};4;0;9-017;${anlage} Taetigkeit ohne SR/PM`;
           case "f":
@@ -765,7 +927,7 @@
           case "g":
             return `10023130;300;;Kunde;${PSP};4;0;9-017;${anlage} SDM Besprechung`;
           case "h":
-            return `;;10023130;;;;;;${anlage} SRNummer;;;8001`;
+            return `;;10023130;;;;;;${anlage} SRNummer;;;8001`; // Bereitschaft
           case "i":
             return `;;10023130;;;;;;${anlage} Besprechung;;;2001`;
           case "j":
@@ -773,15 +935,15 @@
           case "k":
             return `10023130;300;;Kunde;${PSP};4;0;9-034;${anlage} SR 3rd Level`;
           case "l":
-            return `300;${ticket || ""};0090;;4;0;9-028;${anlage} DevOps NR:`;
+            return `300;${ticket || ""};0090;;4;0;9-028;${anlage} DevOps NR:`; // RfC verkauft / SAUF
           case "p":
-            return `300;${ticket || ""};0160;;4;0;9-028;${anlage} DevOps NR:`;
+            return `300;${ticket || ""};0160;;4;0;9-028;${anlage} DevOps NR:`; // SAUF Abschätzung
           case "m":
             return `10023130;300;;Kunde;${PSP};4;0;9-027;${anlage} MSD nicht verkauft`;
           case "o":
             return `10023230;300;;4000*;*;4;0;4-021;${anlage} MSD verkauft`;
           default:
-            return `10023130;300;;Kunde;S100*99*017*;4;0;9-027;${anlage}`;
+            return `10023130;300;;Kunde;S100*99*017*;4;0;9-027;${anlage}`; // Fallback
         }
       }
       function buildStundenCSV(year, month) {
@@ -819,91 +981,37 @@
         }
         return lines.join("\r\n") + "\r\n";
       }
-
-      /* ===== UI Events ===== */
-      function validateAdd() {
-        const date = $("date").value?.trim();
-        const timeOpt = $("time").value?.trim();
-        const kunde = $("kunde").value?.trim();
-        const art = ($("art").value || "a").trim().slice(0, 1);
-        const rfcpm = $("rfcpm").value?.trim();
-        if (!date) {
-          setError("Bitte Datum angeben.");
-          return null;
-        }
-        if (!kunde) {
-          setError("Bitte Kunde angeben.");
-          return null;
-        }
-        let time = timeOpt;
-        if (!time) time = timeNowHMS();
-        else if (/^\d{2}:\d{2}$/.test(time)) time = time + ":00";
-        else if (!/^\d{2}:\d{2}:\d{2}$/.test(time)) {
-          setError("Zeitformat ungültig. HH:MM oder HH:MM:SS.");
-          return null;
-        }
-        return {
-          date,
-          time,
-          ts: `${date} ${time}`,
-          kunde: sanitizeToken(kunde),
-          art,
-          rfcpm: sanitizeToken(rfcpm || ""),
-        };
-      }
-      $("addBtn").onclick = async () => {
-        const v = validateAdd();
-        if (!v) return;
-        entries.push(v);
-        await writeAllEntries();
-        $("filterDate").value = v.date;
-        renderDay(v.date);
-        $("time").value = "";
-        $("rfcpm").focus();
-      };
-
-      $("todayBtn").onclick = () => {
-        const t = todayStr();
-        $("date").value = t;
-        $("filterDate").value = t;
-        $("time").value = timeNowHMS();
-        renderDay(t);
-      };
-      $("reloadBtn").onclick = async () => {
-        await readHistory();
-        renderDay($("filterDate").value || todayStr());
-      };
-      $("filterDate").onchange = (e) => renderDay(e.target.value);
-      $("deleteDayBtn").onclick = async () => {
-        const d = $("filterDate").value;
-        if (!d) return;
-        if (!confirm(`Alle Einträge für ${d} löschen?`)) return;
-        const before = entries.length;
-        entries = entries.filter((x) => x.date !== d);
-        if (entries.length === before) {
-          setError("Keine Einträge zum Löschen.");
+      async function saveCSVToRoot(filename, content) {
+        if (!rootHandle) {
+          // fallback Save Picker
+          const h = await window.showSaveFilePicker({
+            suggestedName: filename,
+            types: [{ description: "CSV", accept: { "text/csv": [".csv"] } }],
+          });
+          const w = await h.createWritable();
+          await w.write(content);
+          await w.close();
+          setInfo(`Gespeichert: ${h.name}`);
           return;
         }
-        await writeAllEntries();
-        renderDay(d);
-      };
+        const fh = await rootHandle.getFileHandle(filename, { create: true });
+        const w = await fh.createWritable();
+        await w.write(content);
+        await w.close();
+        setInfo(`Gespeichert: ${filename}`);
+      }
 
-      $("reloadPSPBtn").onclick = async () => {
-        await reloadPSP();
-      };
-      $("routingBtn").onclick = async () => {
-        buildRoutingPanel();
-        show($("routingPanel"));
-      };
-      $("routingCloseBtn").onclick = () => hide($("routingPanel"));
-      $("routingSaveBtn").onclick = async () => {
-        await saveRouting();
-        hide($("routingPanel"));
-      };
       $("creatorBtn").onclick = async () => {
+        if (!(await ensureRootDir(true))) return;
+        if (!historyHandle) await bindHistoryFromRoot();
+        await readHistory();
+
+        // PSP neu laden, falls sich Dateien geändert haben
+        await scanAndLoadPSPFromRoot();
+
         // Monat/Jahr abfragen
         let monthStr = prompt(
-          "Monat (1–12)?",
+          "Monat (1-12)?",
           String(new Date().getMonth() + 1)
         );
         if (!monthStr) return;
@@ -923,64 +1031,96 @@
           return;
         }
 
-        await readHistory(); // sicher aktuell
-        await reloadPSP(); // PSP frisch
-
         const csv = buildStundenCSV(year, month);
         if (!csv.trim()) {
           setError("Keine Einträge im gewählten Zeitraum.");
           return;
         }
         const fname = `stunden_${year}-${pad2(month)}.csv`;
-        const res = await window.api.saveCSV(fname, csv);
-        if (res && res.error) setError(res.error);
-        else setInfo(`Gespeichert: ${fname}`);
-      };
-      $("updateBtn").onclick = async () => {
-        const r = await window.api.checkUpdates();
-        if (r && r.error) setError(r.error);
-        else setInfo("Update‑Check gestartet.");
+        await saveCSVToRoot(fname, csv);
       };
 
-      /* ===== Boot (Electron Bridge) ===== */
-      async function bootElectron() {
-        // Init
+      /* ===== UI Buttons ===== */
+      $("chooseRootBtn").onclick = async () => {
+        await chooseRootDir();
+        if (historyHandle) {
+          await readHistory();
+          renderDay($("filterDate").value || todayStr());
+          restartPolling();
+        }
+      };
+      $("reloadPSPBtn").onclick = async () => {
+        if (!(await ensureRootDir(true))) return;
+        await scanAndLoadPSPFromRoot();
+        setInfo("PSP neu geladen.");
+        setBadges();
+      };
+      $("routingBtn").onclick = async () => {
+        await loadRouting();
+        await scanAndLoadPSPFromRoot();
+        buildRoutingPanel();
+        show($("routingPanel"));
+      };
+      $("routingCloseBtn").onclick = () => hide($("routingPanel"));
+      $("routingSaveBtn").onclick = async () => {
+        await saveRouting();
+        hide($("routingPanel"));
+      };
+
+      /* ===== Tagesansicht / Form ===== */
+      $("todayBtn").onclick = () => {
+        const t = todayStr();
+        $("date").value = t;
+        $("filterDate").value = t;
+        $("time").value = timeNowHMS();
+        renderDay(t);
+      };
+      $("reloadBtn").onclick = () =>
+        readHistory().then(() =>
+          renderDay($("filterDate").value || todayStr())
+        );
+      $("filterDate").onchange = (e) => renderDay(e.target.value);
+      $("deleteDayBtn").onclick = async () => {
+        const d = $("filterDate").value;
+        if (!d) return;
+        if (!confirm(`Alle Einträge für ${d} löschen?`)) return;
+        const before = entries.length;
+        entries = entries.filter((x) => x.date !== d);
+        if (entries.length === before) {
+          setError("Keine Einträge zum Löschen.");
+          return;
+        }
+        await writeHistory();
+        renderDay(d);
+      };
+
+      /* ===== Init ===== */
+      function restartPolling() {
+        if (pollingTimer) clearInterval(pollingTimer);
+        if (historyHandle) pollingTimer = setInterval(pollExternal, 2000);
+      }
+      async function boot() {
+        if (!HAS_FS) {
+          setError(
+            "Bitte Edge/Chrome verwenden und über http://localhost öffnen (File System Access)."
+          );
+          return;
+        }
         $("date").value = todayStr();
         $("filterDate").value = todayStr();
         $("time").placeholder = timeNowHMS();
-
-        // Config/Root
-        const cfg = await window.api.getConfig();
-        ROOT = cfg?.root || "";
-        setBadges({ historyName: "history" });
-
-        // Routing laden
-        await loadRouting();
-
-        // History & PSPs
-        await readHistory();
-        await reloadPSP();
-
-        // Erste Render
-        renderDay($("filterDate").value || todayStr());
-
-        // Watcher (History extern geändert)
-        window.api.onHistoryChanged(async () => {
-          const txt = await window.api.readHistory();
-          entries = parseHistory(txt || "");
+        await ensureRootDir(false);
+        if (rootHandle) {
+          await bindHistoryFromRoot();
+          await readHistory();
+          await scanAndLoadPSPFromRoot();
+          await loadRouting();
           renderDay($("filterDate").value || todayStr());
-          setInfo("History extern geändert – neu geladen.");
-        });
-
-        // Updater Status
-        window.api.onUpdaterStatus((msg) => {
-          $("updaterHint").textContent = "Updater: " + msg;
-        });
-        window.api.onUpdaterError((err) => {
-          $("updaterHint").textContent = "Updater Fehler: " + err;
-        });
+          restartPolling();
+        }
+        setBadges();
       }
-      document.addEventListener("DOMContentLoaded", bootElectron);
+      boot();
     </script>
   </body>
 </html>

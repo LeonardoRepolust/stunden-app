@@ -9,8 +9,8 @@ files:
   - "package.json"
 publish:
   - provider: github
-    owner: dein-github-user
-    repo: dein-repo-name
+    owner: LeonardoRepolust
+    repo: stunden-app
     releaseType: draft
 win:
   target:
